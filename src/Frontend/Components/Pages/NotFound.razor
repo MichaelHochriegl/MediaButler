@@ -1,16 +1,12 @@
-﻿@page "/not-found"
+﻿@using global::Frontend.Shared
+@page "/not-found"
 @layout MainLayout
 
 <MudPaper Elevation="0" Class="mx-auto mt-10 pa-8 mb-page-surface" Style="max-width: 680px;">
-    <MudStack Spacing="3" AlignItems="AlignItems.Center">
-        <MudIcon Icon="@Icons.Material.Filled.SearchOff" Size="Size.Large" Color="Color.Warning" />
-
-        <MudText Typo="Typo.h4" Align="Align.Center">Page Not Found</MudText>
-
-        <MudText Typo="Typo.body1" Align="Align.Center" Color="Color.Secondary">
-            Sorry, the content you are looking for does not exist or may have been moved.
-        </MudText>
-
+    <MbStateDisplay Icon="@Icons.Material.Filled.SearchOff"
+                    Title="Page Not Found"
+                    Description="Sorry, the content you are looking for does not exist or may have been moved."
+                    Color="Color.Warning">
         <MudStack Row="true" Spacing="2" Justify="Justify.Center">
             <MudButton Href="/" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Home">
                 Back to Dashboard
@@ -19,5 +15,5 @@
                 Browse Libraries
             </MudButton>
         </MudStack>
-    </MudStack>
+    </MbStateDisplay>
 </MudPaper>

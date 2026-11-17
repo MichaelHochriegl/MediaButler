@@ -1,0 +1,31 @@
+/* Shared MediaButler dialog appearance */
+
+.mud-dialog.mb-dialog {
+    border: 1px solid var(--mud-palette-lines-inputs);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
+}
+
+.mud-dialog.mb-dialog .mud-dialog-title {
+    padding: 24px 26px 20px;
+}
+
+.mud-dialog.mb-dialog .mud-dialog-content {
+    padding: 0 26px 24px;
+}
+
+.mud-dialog.mb-dialog .mud-dialog-actions {
+    border-top: 1px solid var(--mud-palette-divider);
+    padding: 18px 26px 22px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+@media (max-width: 600px) {
+    .mud-dialog.mb-dialog .mud-dialog-actions {
+        flex-wrap: wrap;
+    }
+}
