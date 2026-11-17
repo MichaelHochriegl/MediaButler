@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Hosting;
 using Modules.Common;
+using Storage.Frontend;
 
 namespace Libraries.Frontend;
 
@@ -24,6 +25,8 @@ public static class ModuleRegistration
         {
             ModuleDescriptors.FrontendAssemblies
                 .Add(typeof(ModuleRegistration).Assembly);
+            
+            builder.RegisterStorageModule();
             
             return builder;
         }

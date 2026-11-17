@@ -1,6 +1,38 @@
 @page "/libraries"
+@using MudBlazor
+@using Storage.Frontend.Features.FolderPicker
+@inject IDialogService DialogService
 <h3>Libraries</h3>
 
+<MudButton OnClick="@OpenStoragePicker">Open Storage Picker</MudButton>
+
+@if (_selection is not null)
+{
+    <MudText>Storage location: @_selection.StorageLocationId</MudText>
+    <MudText>Relative path: @(string.IsNullOrEmpty(_selection.RelativePath) ? "/" : _selection.RelativePath)</MudText>
+}
+
 @code {
-    
+
+    private StorageFolderSelection? _selection;
+
+    private async Task OpenStoragePicker()
+    {
+        var options = new DialogOptions
+        {
+            MaxWidth = MaxWidth.Small,
+            FullWidth = true,
+            CloseButton = true,
+            CloseOnEscapeKey = true
+        };
+        
+        var dialog = await DialogService.ShowAsync<StorageFolderPickerDialog>(options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: StorageFolderSelection selection })
+        {
+            _selection = selection;
+        }
+    }
+
 }
