@@ -1,0 +1,43 @@
+.folder-picker ::deep .folder-browser {
+    height: 260px;
+    overflow-y: auto;
+}
+
+.mb-folder-picker__current {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.mb-folder-picker__current ::deep .mb-folder-picker__current-label {
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.055em;
+    line-height: 1.35;
+}
+
+.mb-folder-picker__current ::deep .mb-folder-picker__current-path {
+    color: var(--mud-palette-text-primary);
+    font-weight: 600;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    max-width: 260px;
+}
+
+.mb-folder-picker__buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+@media (max-width: 600px) {
+    .mb-folder-picker__current {
+        width: 100%;
+    }
+
+    .mb-folder-picker__buttons {
+        margin-left: auto;
+    }
+}

@@ -1,0 +1,137 @@
+@using global::Frontend.Shared
+@using Storage.Contracts.Features
+@using Storage.Frontend.Localization
+<MudDialog Class="mb-dialog">
+    <TitleContent>
+        <MudStack Spacing="1">
+            <MudText Typo="Typo.h6">@StorageResources.FolderPicker_SelectFolder</MudText>
+            <MudText Typo="Typo.body2"
+                     Color="Color.Secondary">
+                Choose a directory within a configured
+                storage location.
+            </MudText>
+        </MudStack>
+    </TitleContent>
+    <DialogContent>
+        <MudStack>
+            <MudSelect T="StorageLocationResponse"
+                       Text="@StorageResources.FolderPicker_StorageLocationLabel"
+                       @bind-Value="SelectedStorageLocation"
+                       @bind-Value:after="@OnStorageLocationChangedAsync"
+                       Disabled="@IsLoading">
+                @foreach (var location in StorageLocations)
+                {
+                    <MudSelectItem Value="@location">
+                        <MudStack Row="true">
+                            <MudIcon Icon="@Icons.Material.Filled.Storage"/>
+                            <MudText>@location.DisplayName</MudText>
+                        </MudStack>
+                    </MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudBreadcrumbs Items="DirBreadcrumbs" Class="pb-0">
+                <ItemTemplate Context="dir">
+                    <MudButton Disabled="@(dir.Disabled || IsLoading)" OnClick="@(() => NavigateToDirectory(dir.Href))"
+                               StartIcon="@dir.Icon">@dir.Text</MudButton>
+                </ItemTemplate>
+            </MudBreadcrumbs>
+
+            <div class="folder-picker">
+                <MudPaper Outlined="true" Elevation="0" Class="folder-browser">
+                    @if (IsLoading)
+                    {
+                        <MudStack Spacing="3" Class="pa-4">
+                            @for (var i = 0; i < 4; i++)
+                            {
+                                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+                                    <MudSkeleton SkeletonType="SkeletonType.Rectangle" Class="rounded" Width="24px"
+                                                 Height="24px"/>
+
+                                    <MudSkeleton Width="45%" Height="16px"/>
+
+                                    <MudSpacer/>
+                                    <MudSkeleton SkeletonType="SkeletonType.Rectangle" Class="rounded" Width="20px"
+                                                 Height="20px"/>
+                                </MudStack>
+                            }
+
+                        </MudStack>
+                    }
+                    else if (Error is not null)
+                    {
+                        <MbStateDisplay Icon="@Icons.Material.Outlined.ErrorOutline"
+                                        Title="Couldn't open this folder"
+                                        Description="The directory may have been moved, or MediaButler doesn't have permission to read it."
+                                        Color="Color.Error">
+                            <MudButton Variant="Variant.Outlined"
+                                       StartIcon="@Icons.Material.Outlined.Refresh"
+                                       OnClick="@Retry">
+                                Retry
+                            </MudButton>
+                        </MbStateDisplay>
+                    }
+                    else if (Directories.Count == 0)
+                    {
+                        <MbStateDisplay Icon="@Icons.Material.Outlined.FolderOpen"
+                                        Title="No subfolders here"
+                                        Description="You can still select this directory."
+                                        Color="Color.Secondary" />
+                    }
+                    else
+                    {
+                        <MudList T="StorageDirectoryResponse">
+                            @foreach (var dir in Directories)
+                            {
+                                <MudListItem @key="dir.RelativePath"
+                                             Value="@dir"
+                                             Icon="@Icons.Material.Filled.Folder"
+                                             IconColor="Color.Secondary"
+                                             OnClick="@(args => args.Detail <= 1
+                                                 ? NavigateToDirectory(dir.RelativePath)
+                                                 : Task.CompletedTask)"
+                                             OnClickPreventDefault="true">
+                                    <MudStack Row="true" AlignItems="AlignItems.Center">
+                                        <MudText>@dir.Name</MudText>
+                                        <MudSpacer/>
+                                        <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small"
+                                                 Color="Color.Secondary"/>
+                                    </MudStack>
+                                </MudListItem>
+                            }
+                        </MudList>
+                    }
+                </MudPaper>
+            </div>
+
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <div class="mb-folder-picker__current">
+            <MudText Class="mb-folder-picker__current-label">
+                CURRENT FOLDER
+            </MudText>
+
+            <MudText Typo="Typo.body2"
+                     Class="mb-folder-picker__current-path">
+                @SelectedPath
+            </MudText>
+        </div>
+
+        <div class="mb-folder-picker__buttons">
+
+            <MudButton Variant="Variant.Text"
+                       Color="Color.Inherit"
+                       OnClick="@Cancel">
+                Cancel
+            </MudButton>
+
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       OnClick="@Confirm"
+                       Disabled="@(IsLoading || string.IsNullOrEmpty(SelectedPath))">
+                Select this folder
+            </MudButton>
+        </div>
+    </DialogActions>
+</MudDialog>

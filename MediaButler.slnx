@@ -21,6 +21,7 @@
     <Folder Name="/src/modules/storage/">
       <Project Path="src/modules/storage/Storage.Backend/Storage.Backend.csproj"/>
       <Project Path="src/modules/storage/Storage.Contracts/Storage.Contracts.csproj"/>
+      <Project Path="src/modules/storage/Storage.Frontend/Storage.Frontend.csproj" />
       <Project Path="src/modules/storage/Storage.Integration/Storage.Integration.csproj"/>
     </Folder>
   <Folder Name="/tests/">
@@ -32,5 +33,6 @@
   </Folder>
   <Folder Name="/tests/modules/storage/">
     <Project Path="tests/modules/storage/Storage.Backend.Tests.Integration/Storage.Backend.Tests.Integration.csproj"/>
+    <Project Path="tests/modules/storage/Storage.Frontend.Tests.Component/Storage.Frontend.Tests.Component.csproj" />
   </Folder>
 </Solution>
