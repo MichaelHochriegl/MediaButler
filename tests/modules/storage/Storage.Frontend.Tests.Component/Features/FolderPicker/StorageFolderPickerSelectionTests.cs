@@ -23,6 +23,26 @@ public sealed class StorageFolderPickerSelectionTests : StorageComponentTestCont
     }
 
     [Fact]
+    public async Task EmptyLocations_DisablesSelectButton()
+    {
+        // Arrange
+        Api.StubLocations([]);
+
+        var dialogs = Services.GetRequiredService<IDialogService>();
+
+        // Act
+        await _provider.InvokeAsync(() => dialogs.ShowAsync<StorageFolderPickerDialog>(string.Empty));
+
+        // Assert
+        await _provider.WaitForAssertionAsync(() =>
+        {
+            Api.LocationRequests.Should().Be(1);
+            _provider.Markup.Should().Contain("No subfolders here");
+            Button("Select this folder").HasAttribute("disabled").Should().BeTrue();
+        });
+    }
+
+    [Fact]
     public async Task SelectRoot_ReturnsTheStorageLocationWithAnEmptyRelativePath()
     {
         // Arrange

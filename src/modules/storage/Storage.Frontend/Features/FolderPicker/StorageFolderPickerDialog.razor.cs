@@ -21,7 +21,7 @@ public partial class StorageFolderPickerDialog : ComponentBase
     private IReadOnlyList<StorageDirectoryResponse> Directories { get; set; } = [];
     private string CurrentRelativePath { get; set; } = "";
     private string RequestedRelativePath { get; set; } = "";
-    private string? SelectedPath => $"{SelectedStorageLocation?.DisplayName}/{CurrentRelativePath}";
+    private string? SelectedPath => SelectedStorageLocation is null ? null : $"{SelectedStorageLocation.DisplayName}/{CurrentRelativePath}";
 
     private IReadOnlyList<BreadcrumbItem> DirBreadcrumbs
     {
