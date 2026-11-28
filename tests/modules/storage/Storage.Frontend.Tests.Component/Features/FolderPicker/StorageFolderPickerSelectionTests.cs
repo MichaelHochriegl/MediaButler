@@ -1,28 +1,23 @@
-using System.Net;
 using AngleSharp.Dom;
 using AwesomeAssertions;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
-using MudBlazor.Services;
-using Refit;
 using Storage.Contracts.Features;
-using Storage.Frontend.Api;
 using Storage.Frontend.Features.FolderPicker;
 
 namespace Storage.Frontend.Tests.Component.Features.FolderPicker;
 
-public sealed class StorageFolderPickerSelectionTests : BunitContext
+public sealed class StorageFolderPickerSelectionTests : StorageComponentTestContext
 {
-    private readonly FakeStorageApi _api = new();
     private readonly IRenderedComponent<MudDialogProvider> _provider;
     private readonly IRenderedComponent<MudPopoverProvider> _popovers;
 
     public StorageFolderPickerSelectionTests()
     {
-        JSInterop.Mode = JSRuntimeMode.Loose;
-        Services.AddMudServices();
-        Services.AddSingleton<IStorageApi>(_api);
+        Api.StubDirectories("test", "", [new("Parent", "Parent")]);
+        Api.StubDirectories("test", "Parent", [new("Child", "Parent/Child")]);
+        Api.StubDirectories("test", "Parent/Child", []);
         _popovers = Render<MudPopoverProvider>();
         _provider = Render<MudDialogProvider>();
     }
@@ -30,10 +25,13 @@ public sealed class StorageFolderPickerSelectionTests : BunitContext
     [Fact]
     public async Task SelectRoot_ReturnsTheStorageLocationWithAnEmptyRelativePath()
     {
+        // Arrange
         var dialog = await OpenPickerAsync();
 
+        // Act
         await Button("Select this folder").ClickAsync(new());
 
+        // Assert
         var result = await dialog.Result;
         result.Should().NotBeNull();
         result.Canceled.Should().BeFalse();
@@ -43,6 +41,7 @@ public sealed class StorageFolderPickerSelectionTests : BunitContext
     [Fact]
     public async Task SelectEmptyFolder_ReturnsTheNestedRelativePath()
     {
+        // Arrange
         var dialog = await OpenPickerAsync();
         await OpenFolderAsync("Parent");
         await OpenFolderAsync("Child");
@@ -53,8 +52,10 @@ public sealed class StorageFolderPickerSelectionTests : BunitContext
             Button("Select this folder").HasAttribute("disabled").Should().BeFalse();
         });
 
+        // Act
         await Button("Select this folder").ClickAsync(new());
 
+        // Assert
         var result = await dialog.Result;
         result.Should().NotBeNull();
         result.Canceled.Should().BeFalse();
@@ -64,11 +65,14 @@ public sealed class StorageFolderPickerSelectionTests : BunitContext
     [Fact]
     public async Task Cancel_AfterNavigation_ReturnsNoSelection()
     {
+        // Arrange
         var dialog = await OpenPickerAsync();
         await OpenFolderAsync("Parent");
 
+        // Act
         await Button("Cancel").ClickAsync(new());
 
+        // Assert
         var result = await dialog.Result;
         result.Should().NotBeNull();
         result.Canceled.Should().BeTrue();
@@ -81,15 +85,19 @@ public sealed class StorageFolderPickerSelectionTests : BunitContext
     public async Task Breadcrumb_OpensTheAncestorFolder(
         string breadcrumb, string expectedPath, string expectedChild)
     {
+        // Arrange
         var dialog = await OpenPickerAsync();
         await OpenFolderAsync("Parent");
         await OpenFolderAsync("Child");
         await _provider.WaitForAssertionAsync(() => _provider.Markup.Should().Contain("No subfolders here"));
 
+        // Act
         await Button(breadcrumb).ClickAsync(new());
 
         await _provider.WaitForAssertionAsync(() => Folder(expectedChild).Should().NotBeNull());
         await Button("Select this folder").ClickAsync(new());
+
+        // Assert
         var result = await dialog.Result;
         result.Should().NotBeNull();
         result.Data.Should().Be(new StorageFolderSelection("test", expectedPath));
@@ -98,10 +106,14 @@ public sealed class StorageFolderPickerSelectionTests : BunitContext
     [Fact]
     public async Task CurrentFolderBreadcrumb_IsDisabled()
     {
+        // Arrange
         await OpenPickerAsync();
         Button("Test storage").HasAttribute("disabled").Should().BeTrue();
+
+        // Act
         await OpenFolderAsync("Parent");
 
+        // Assert
         await _provider.WaitForAssertionAsync(() =>
         {
             Button("Parent").HasAttribute("disabled").Should().BeTrue();
@@ -112,10 +124,13 @@ public sealed class StorageFolderPickerSelectionTests : BunitContext
     [Fact]
     public async Task ChangeStorageLocation_ResetsTheSelectionToItsRoot()
     {
+        // Arrange
+        Api.StubDirectories("video", "", [new("Parent", "Parent")]);
         var dialog = await OpenPickerAsync();
         await OpenFolderAsync("Parent");
         await _provider.WaitForAssertionAsync(() => Folder("Child").Should().NotBeNull());
 
+        // Act
         var locationSelect = _provider.FindComponent<MudSelect<StorageLocationResponse>>();
         await locationSelect.InvokeAsync(locationSelect.Instance.OpenMenu);
         await _popovers.WaitForAssertionAsync(() => _popovers.FindAll("[role='option']")
@@ -125,18 +140,22 @@ public sealed class StorageFolderPickerSelectionTests : BunitContext
 
         await _provider.WaitForAssertionAsync(() =>
         {
-            _api.Requests.Should().Contain(("video", ""));
             _provider.Markup.Should().Contain("Video storage/");
             Folder("Parent").Should().NotBeNull();
+            Button("Select this folder").HasAttribute("disabled").Should().BeFalse();
         });
         await Button("Select this folder").ClickAsync(new());
+
+        // Assert
         var result = await dialog.Result;
         result.Should().NotBeNull();
         result.Data.Should().Be(new StorageFolderSelection("video", ""));
+        Api.DirectoryRequests("video").Should().Contain("");
     }
 
     private async Task<IDialogReference> OpenPickerAsync()
     {
+        Api.StubLocations([new("video", "Video storage", true), new("test", "Test storage", true)]);
         var dialogs = Services.GetRequiredService<IDialogService>();
         var dialog = await _provider.InvokeAsync(() => dialogs.ShowAsync<StorageFolderPickerDialog>(string.Empty));
         await _provider.WaitForAssertionAsync(() => Folder("Parent").Should().NotBeNull());
@@ -154,37 +173,4 @@ public sealed class StorageFolderPickerSelectionTests : BunitContext
 
     private IElement Button(string text) => _provider.FindAll("button")
         .Single(element => element.TextContent.Trim() == text);
-
-    private sealed class FakeStorageApi : IStorageApi
-    {
-        public List<(string LocationId, string RelativePath)> Requests { get; } = [];
-
-        public Task<IApiResponse<GetStorageLocationsResponse>> GetStorageLocationsAsync(
-            CancellationToken cancellationToken = default) => Task.FromResult(Success(
-            new GetStorageLocationsResponse([
-                new("video", "Video storage", true),
-                new("test", "Test storage", true)
-            ])));
-
-        public async Task<IApiResponse<GetDirectoriesResponse>> GetDirectoriesAsync(
-            string locationId, string? relativePath = null, CancellationToken cancellationToken = default)
-        {
-            Requests.Add((locationId, relativePath ?? ""));
-            await Task.Yield();
-            cancellationToken.ThrowIfCancellationRequested();
-
-            return Success(new GetDirectoriesResponse(relativePath switch
-            {
-                null or "" => [new("Parent", "Parent")],
-                "Parent" => [new("Child", "Parent/Child")],
-                _ => []
-            }));
-        }
-
-        private static IApiResponse<T> Success<T>(T content) => new ApiResponse<T>(
-            new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                RequestMessage = new HttpRequestMessage(HttpMethod.Get, "http://localhost/api/storage")
-            }, content, new RefitSettings());
-    }
 }

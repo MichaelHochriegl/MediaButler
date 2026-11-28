@@ -26,6 +26,7 @@
     </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Domain.Tests.Unit/Domain.Tests.Unit.csproj" />
+    <Project Path="tests/Frontend.Tests.Component.Shared/Frontend.Tests.Component.Shared.csproj" />
   </Folder>
   <Folder Name="/tests/modules/" />
   <Folder Name="/tests/modules/libraries/">
