@@ -85,7 +85,7 @@ public partial class StorageFolderPickerDialog : ComponentBase
                     .ThenBy(l => l.IsAvailable)
                     .ToList();
         
-                SelectedStorageLocation = StorageLocations.FirstOrDefault();
+                SelectedStorageLocation = StorageLocations.FirstOrDefault(location => location.IsAvailable);
                 await OnStorageLocationChangedAsync();
                 
                 return;

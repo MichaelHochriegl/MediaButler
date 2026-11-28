@@ -42,6 +42,35 @@ public sealed class StorageFolderPickerSelectionTests : StorageComponentTestCont
         });
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DefaultSelection_SkipsUnavailableLocations(bool hasAvailableLocation)
+    {
+        // Arrange
+        Api.StubLocations([
+            new("offline", "Offline storage", false),
+            new("test", "Test storage", hasAvailableLocation)
+        ]);
+        var dialogs = Services.GetRequiredService<IDialogService>();
+        var expectedText = hasAvailableLocation ? "Test storage/" : "No subfolders here";
+        string[] expectedPaths = hasAvailableLocation ? [""] : [];
+
+        // Act
+        await _provider.InvokeAsync(() => dialogs.ShowAsync<StorageFolderPickerDialog>(string.Empty));
+
+        // Assert
+        await _provider.WaitForAssertionAsync(() =>
+        {
+            _provider.FindComponents<MudSelectItem<StorageLocationResponse>>()
+                .Should().Contain(item => item.Instance.Value != null && item.Instance.Value.Id == "offline" && item.Instance.Disabled);
+            Api.DirectoryRequests("offline").Should().BeEmpty();
+            _provider.Markup.Should().Contain(expectedText);
+            Button("Select this folder").HasAttribute("disabled").Should().Be(!hasAvailableLocation);
+            Api.DirectoryRequests("test").Should().Equal(expectedPaths);
+        });
+    }
+
     [Fact]
     public async Task SelectRoot_ReturnsTheStorageLocationWithAnEmptyRelativePath()
     {

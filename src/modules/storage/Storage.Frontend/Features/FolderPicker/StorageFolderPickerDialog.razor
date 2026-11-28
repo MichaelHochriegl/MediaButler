@@ -21,7 +21,7 @@
                        Disabled="@IsLoading">
                 @foreach (var location in StorageLocations)
                 {
-                    <MudSelectItem Value="@location">
+                    <MudSelectItem Value="@location" Disabled="@(!location.IsAvailable)">
                         <MudStack Row="true">
                             <MudIcon Icon="@Icons.Material.Filled.Storage"/>
                             <MudText>@location.DisplayName</MudText>
