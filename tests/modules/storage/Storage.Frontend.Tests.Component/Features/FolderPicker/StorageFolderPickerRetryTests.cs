@@ -11,6 +11,37 @@ namespace Storage.Frontend.Tests.Component.Features.FolderPicker;
 public sealed class StorageFolderPickerRetryTests : StorageComponentTestContext
 {
     [Fact]
+    public async Task Retry_WhenAllLocationsWereUnavailable_BrowsesTheRecoveredLocation()
+    {
+        // Arrange
+        Api.StubLocations([new("test", "Test storage", false)]);
+        var provider = Render<MudDialogProvider>();
+        var dialogs = Services.GetRequiredService<IDialogService>();
+        await provider.InvokeAsync(() => dialogs.ShowAsync<StorageFolderPickerDialog>(string.Empty));
+        await provider.WaitForAssertionAsync(() => provider.Markup.Should().Contain("No storage locations available"));
+        provider.Find("#btn-confirm").HasAttribute("disabled").Should().BeTrue();
+        Api.DirectoryRequests("test").Should().BeEmpty();
+
+        Backend.ResetMappings();
+        Api.StubLocations([new("test", "Test storage", true)]);
+        Api.StubDirectories("test", "", [new("Parent", "Parent")]);
+
+        // Act
+        await provider.FindAll("button").Single(element => element.TextContent.Trim() == "Retry")
+            .ClickAsync(new());
+
+        // Assert
+        await provider.WaitForAssertionAsync(() =>
+        {
+            Api.LocationRequests.Should().Be(2);
+            Api.DirectoryRequests("test").Should().Equal("");
+            provider.FindAll("[role='option']").Should()
+                .ContainSingle(element => element.TextContent.Trim() == "Parent");
+            provider.Find("#btn-confirm").HasAttribute("disabled").Should().BeFalse();
+        });
+    }
+
+    [Fact]
     public async Task Retry_AfterStorageLocationsBecomeAvailable_LoadsLocationsAndTheirRootFolder()
     {
         // Arrange

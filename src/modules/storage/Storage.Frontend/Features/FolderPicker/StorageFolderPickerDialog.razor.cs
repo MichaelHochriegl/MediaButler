@@ -7,13 +7,14 @@ using static Storage.Frontend.Features.FolderPicker.StorageFolderState;
 
 namespace Storage.Frontend.Features.FolderPicker;
 
-public partial class StorageFolderPickerDialog : ComponentBase
+public sealed partial class StorageFolderPickerDialog : ComponentBase, IDisposable
 {
     [CascadingParameter]
     public required IMudDialogInstance MudDialog { get; set; }
     
     [Inject] public required IStorageApi StorageApi { get; init; }
 
+    private readonly CancellationTokenSource _cts = new();
     private StorageFolderState State { get; set; } = new LoadingLocations();
     private bool IsLoading => State is LoadingLocations or LoadingFolder;
 
@@ -80,7 +81,7 @@ public partial class StorageFolderPickerDialog : ComponentBase
     private async Task LoadStorageLocationsAsync()
     {
         State = new LoadingLocations();
-        using var response = await StorageApi.GetStorageLocationsAsync();
+        using var response = await StorageApi.GetStorageLocationsAsync(_cts.Token);
         if (!response.IsSuccessfulWithContent)
         {
             State = new LocationsFailed();
@@ -98,10 +99,14 @@ public partial class StorageFolderPickerDialog : ComponentBase
             return;
         }
 
-        await LoadFolderAsync(locations, new FolderTarget(selectedLocation, ""));
+        await LoadFolderAsync(locations, new FolderTarget(selectedLocation, ""), _cts.Token);
     }
 
-    private void Cancel() => MudDialog.Cancel();
+    private void Cancel()
+    {
+        _cts.Cancel();
+        MudDialog.Cancel();
+    }
 
     private void Confirm()
     {
@@ -112,18 +117,19 @@ public partial class StorageFolderPickerDialog : ComponentBase
 
     private Task OnStorageLocationChangedAsync(StorageLocationResponse? location) =>
         !IsLoading && location is { IsAvailable: true }
-            ? LoadFolderAsync(State.Locations, new FolderTarget(location, ""))
+            ? LoadFolderAsync(State.Locations, new FolderTarget(location, ""), _cts.Token)
             : Task.CompletedTask;
 
     private Task NavigateToDirectory(string? relativePath) =>
         !IsLoading && Target is { } target
-            ? LoadFolderAsync(State.Locations, target with { RelativePath = relativePath ?? "" })
+            ? LoadFolderAsync(State.Locations, target with { RelativePath = relativePath ?? "" }, _cts.Token)
             : Task.CompletedTask;
 
-    private async Task LoadFolderAsync(IReadOnlyList<StorageLocationResponse> locations, FolderTarget target)
+    private async Task LoadFolderAsync(IReadOnlyList<StorageLocationResponse> locations, FolderTarget target,
+        CancellationToken ctsToken)
     {
         State = new LoadingFolder(locations, target);
-        using var response = await StorageApi.GetDirectoriesAsync(target.Location.Id, target.RelativePath);
+        using var response = await StorageApi.GetDirectoriesAsync(target.Location.Id, target.RelativePath, ctsToken);
         State = response.IsSuccessfulWithContent
             ? new Browsing(locations, target, response.Content.Directories)
             : new FolderFailed(locations, target);
@@ -131,8 +137,14 @@ public partial class StorageFolderPickerDialog : ComponentBase
 
     private Task Retry() => State switch
     {
-        LocationsFailed => LoadStorageLocationsAsync(),
-        FolderFailed failed => LoadFolderAsync(failed.Locations, failed.Target),
-        LoadingLocations or NoAvailableLocations or LoadingFolder or Browsing => Task.CompletedTask
+        LocationsFailed or NoAvailableLocations => LoadStorageLocationsAsync(),
+        FolderFailed failed => LoadFolderAsync(failed.Locations, failed.Target, _cts.Token),
+        LoadingLocations or LoadingFolder or Browsing => Task.CompletedTask
     };
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
 }
