@@ -18,14 +18,13 @@
                        Text="@StorageResources.FolderPicker_StorageLocationLabel"
                        @bind-Value="SelectedStorageLocation"
                        @bind-Value:after="@OnStorageLocationChangedAsync"
-                       Disabled="@IsLoading">
+                       Disabled="@IsLoading"
+                       Adornment="Adornment.Start"
+                       AdornmentIcon="@AppIcons.Storage">
                 @foreach (var location in StorageLocations)
                 {
                     <MudSelectItem Value="@location" Disabled="@(!location.IsAvailable)">
-                        <MudStack Row="true">
-                            <MudIcon Icon="@Icons.Material.Filled.Storage"/>
-                            <MudText>@location.DisplayName</MudText>
-                        </MudStack>
+                        <MudText>@location.DisplayName</MudText>
                     </MudSelectItem>
                 }
             </MudSelect>
@@ -60,12 +59,12 @@
                     }
                     else if (Error is not null)
                     {
-                        <MbStateDisplay Icon="@Icons.Material.Outlined.ErrorOutline"
+                        <MbStateDisplay Icon="@AppIcons.Error"
                                         Title="Couldn't open this folder"
                                         Description="The directory may have been moved, or MediaButler doesn't have permission to read it."
                                         Color="Color.Error">
                             <MudButton Variant="Variant.Outlined"
-                                       StartIcon="@Icons.Material.Outlined.Refresh"
+                                       StartIcon="@AppIcons.Refresh"
                                        OnClick="@Retry">
                                 Retry
                             </MudButton>
@@ -73,7 +72,7 @@
                     }
                     else if (Directories.Count == 0)
                     {
-                        <MbStateDisplay Icon="@Icons.Material.Outlined.FolderOpen"
+                        <MbStateDisplay Icon="@AppIcons.Folder"
                                         Title="No subfolders here"
                                         Description="You can still select this directory."
                                         Color="Color.Secondary" />
@@ -85,7 +84,7 @@
                             {
                                 <MudListItem @key="dir.RelativePath"
                                              Value="@dir"
-                                             Icon="@Icons.Material.Filled.Folder"
+                                             Icon="@AppIcons.BrowseFolder"
                                              IconColor="Color.Secondary"
                                              OnClick="@(args => args.Detail <= 1
                                                  ? NavigateToDirectory(dir.RelativePath)
@@ -94,7 +93,7 @@
                                     <MudStack Row="true" AlignItems="AlignItems.Center">
                                         <MudText>@dir.Name</MudText>
                                         <MudSpacer/>
-                                        <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small"
+                                        <MudIcon Icon="@AppIcons.EnterFolder" Size="Size.Small"
                                                  Color="Color.Secondary"/>
                                     </MudStack>
                                 </MudListItem>

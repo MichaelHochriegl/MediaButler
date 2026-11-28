@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Frontend.Shared;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using MudBlazor;
@@ -39,7 +40,7 @@ public partial class StorageFolderPickerDialog : ComponentBase
                     SelectedStorageLocation.DisplayName,
                     href: "",
                     disabled: segments.Length == 0,
-                    icon: Icons.Material.Filled.Storage)
+                    icon: AppIcons.Storage)
             };
 
             var path = "";
