@@ -75,7 +75,7 @@
                         <MbStateDisplay Icon="@AppIcons.Folder"
                                         Title="No subfolders here"
                                         Description="You can still select this directory."
-                                        Color="Color.Secondary" />
+                                        Color="Color.Secondary"/>
                     }
                     else
                     {
@@ -87,8 +87,8 @@
                                              Icon="@AppIcons.BrowseFolder"
                                              IconColor="Color.Secondary"
                                              OnClick="@(args => args.Detail <= 1
-                                                 ? NavigateToDirectory(dir.RelativePath)
-                                                 : Task.CompletedTask)"
+                                                          ? NavigateToDirectory(dir.RelativePath)
+                                                          : Task.CompletedTask)"
                                              OnClickPreventDefault="true">
                                     <MudStack Row="true" AlignItems="AlignItems.Center">
                                         <MudText>@dir.Name</MudText>
@@ -128,7 +128,8 @@
             <MudButton Variant="Variant.Filled"
                        Color="Color.Primary"
                        OnClick="@Confirm"
-                       Disabled="@(IsLoading || string.IsNullOrEmpty(SelectedPath))">
+                       Disabled="@(IsLoading || string.IsNullOrEmpty(SelectedPath))"
+                       id="btn-confirm">
                 Select this folder
             </MudButton>
         </div>
