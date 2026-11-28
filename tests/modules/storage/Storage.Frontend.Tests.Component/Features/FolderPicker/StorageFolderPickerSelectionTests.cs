@@ -37,7 +37,7 @@ public sealed class StorageFolderPickerSelectionTests : StorageComponentTestCont
         await _provider.WaitForAssertionAsync(() =>
         {
             Api.LocationRequests.Should().Be(1);
-            _provider.Markup.Should().Contain("No subfolders here");
+            _provider.Markup.Should().Contain("No storage locations available");
             Button("Select this folder").HasAttribute("disabled").Should().BeTrue();
         });
     }
@@ -53,7 +53,7 @@ public sealed class StorageFolderPickerSelectionTests : StorageComponentTestCont
             new("test", "Test storage", hasAvailableLocation)
         ]);
         var dialogs = Services.GetRequiredService<IDialogService>();
-        var expectedText = hasAvailableLocation ? "Test storage/" : "No subfolders here";
+        var expectedText = hasAvailableLocation ? "Test storage/" : "No storage locations available";
         string[] expectedPaths = hasAvailableLocation ? [""] : [];
 
         // Act

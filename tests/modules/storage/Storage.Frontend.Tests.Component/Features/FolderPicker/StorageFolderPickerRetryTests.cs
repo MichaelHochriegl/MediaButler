@@ -4,6 +4,7 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using Storage.Frontend.Features.FolderPicker;
+using TestContext = Xunit.TestContext;
 
 namespace Storage.Frontend.Tests.Component.Features.FolderPicker;
 
@@ -19,7 +20,8 @@ public sealed class StorageFolderPickerRetryTests : StorageComponentTestContext
         var provider = Render<MudDialogProvider>();
         var dialogs = Services.GetRequiredService<IDialogService>();
         var dialog = await provider.InvokeAsync(() => dialogs.ShowAsync<StorageFolderPickerDialog>(string.Empty));
-        await provider.WaitForAssertionAsync(() => provider.Markup.Should().Contain("Couldn't open this folder"));
+        await provider.WaitForAssertionAsync(() => provider.Markup.Should().Contain("Couldn't load storage locations"));
+        provider.Find("#btn-confirm").HasAttribute("disabled").Should().BeTrue();
         Api.DirectoryRequests("test").Should().BeEmpty();
 
         Api.RemoveFailure(failureMapping);
@@ -30,13 +32,12 @@ public sealed class StorageFolderPickerRetryTests : StorageComponentTestContext
 
         await provider.WaitForAssertionAsync(() =>
         {
-            provider.Markup.Should().NotContain("Couldn't open this folder");
+            provider.Markup.Should().NotContain("Couldn't load storage locations");
             provider.FindAll("[role='option']").Should()
                 .ContainSingle(element => element.TextContent.Trim() == "Parent");
         });
-        await provider.FindAll("button").Single(element => element.TextContent.Trim() == "Select this folder")
-            .ClickAsync(new());
-        var result = await dialog.Result;
+        await provider.Find("#btn-confirm").ClickAsync(new());
+        var result = await dialog.Result.WaitAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Api.LocationRequests.Should().Be(2);
@@ -51,7 +52,7 @@ public sealed class StorageFolderPickerRetryTests : StorageComponentTestContext
     [InlineData(HttpStatusCode.NotFound, "Parent")]
     [InlineData(HttpStatusCode.ServiceUnavailable, "Parent")]
     [InlineData(HttpStatusCode.ServiceUnavailable, "")]
-    public async Task Retry_AfterFolderBecomesAccessible_OpensTheFailedFolder(HttpStatusCode failure, string failedPath)
+    public async Task Confirm_AfterFolderRetry_SelectsTheOriginallyRequestedFolder(HttpStatusCode failure, string failedPath)
     {
         // Arrange
         Api.StubLocations([new("test", "Test storage", true)]);
@@ -60,7 +61,7 @@ public sealed class StorageFolderPickerRetryTests : StorageComponentTestContext
         var failureMapping = Api.FailDirectories("test", failedPath, failure);
         var provider = Render<MudDialogProvider>();
         var dialogs = Services.GetRequiredService<IDialogService>();
-        await provider.InvokeAsync(() => dialogs.ShowAsync<StorageFolderPickerDialog>(string.Empty));
+        var dialog = await provider.InvokeAsync(() => dialogs.ShowAsync<StorageFolderPickerDialog>(string.Empty));
         var expectedFolder = failedPath == "" ? "Parent" : "Child";
         string[] expectedRequests = failedPath == "" ? ["", ""] : ["", "Parent", "Parent"];
         if (failedPath != "")
@@ -71,6 +72,7 @@ public sealed class StorageFolderPickerRetryTests : StorageComponentTestContext
                 .ClickAsync(new() { Detail = 1 });
         }
         await provider.WaitForAssertionAsync(() => provider.Markup.Should().Contain("Couldn't open this folder"));
+        provider.Find("#btn-confirm").HasAttribute("disabled").Should().BeTrue();
 
         Api.RemoveFailure(failureMapping);
 
@@ -78,13 +80,22 @@ public sealed class StorageFolderPickerRetryTests : StorageComponentTestContext
         await provider.FindAll("button").Single(element => element.TextContent.Trim() == "Retry")
             .ClickAsync(new());
 
-        // Assert
         await provider.WaitForAssertionAsync(() =>
         {
             Api.DirectoryRequests("test").Should().Equal(expectedRequests);
             provider.Markup.Should().NotContain("Couldn't open this folder");
             provider.FindAll("[role='option']").Should()
                 .ContainSingle(element => element.TextContent.Trim() == expectedFolder);
+            provider.Find("#btn-confirm").HasAttribute("disabled").Should().BeFalse();
         });
+
+        await provider.Find("#btn-confirm").ClickAsync(new());
+        var result = await dialog.Result.WaitAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Api.LocationRequests.Should().Be(1);
+        result.Should().NotBeNull();
+        result.Canceled.Should().BeFalse();
+        result.Data.Should().Be(new StorageFolderSelection("test", failedPath));
     }
 }

@@ -1,10 +1,9 @@
-using System.ComponentModel;
 using Frontend.Shared;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using MudBlazor;
 using Storage.Contracts.Features;
 using Storage.Frontend.Api;
+using static Storage.Frontend.Features.FolderPicker.StorageFolderState;
 
 namespace Storage.Frontend.Features.FolderPicker;
 
@@ -15,29 +14,35 @@ public partial class StorageFolderPickerDialog : ComponentBase
     
     [Inject] public required IStorageApi StorageApi { get; init; }
 
-    private bool IsLoading { get; set; }
-    private string? Error { get; set; }
-    private IReadOnlyList<StorageLocationResponse> StorageLocations { get; set; } = [];
-    private StorageLocationResponse? SelectedStorageLocation { get; set; }
-    private IReadOnlyList<StorageDirectoryResponse> Directories { get; set; } = [];
-    private string CurrentRelativePath { get; set; } = "";
-    private string RequestedRelativePath { get; set; } = "";
-    private string? SelectedPath => SelectedStorageLocation is null ? null : $"{SelectedStorageLocation.DisplayName}/{CurrentRelativePath}";
+    private StorageFolderState State { get; set; } = new LoadingLocations();
+    private bool IsLoading => State is LoadingLocations or LoadingFolder;
+
+    private FolderTarget? Target => State switch
+    {
+        LoadingLocations or LocationsFailed or NoAvailableLocations => null,
+        LoadingFolder loading => loading.Target,
+        FolderFailed failed => failed.Target,
+        Browsing browsing => browsing.Target
+    };
+
+    private string? SelectedPath => State is Browsing browsing
+        ? $"{browsing.Target.Location.DisplayName}/{browsing.Target.RelativePath}"
+        : null;
 
     private IReadOnlyList<BreadcrumbItem> DirBreadcrumbs
     {
         get
         {
-            if (SelectedStorageLocation is null)
+            if (Target is not { } target)
                 return [];
 
-            var segments = CurrentRelativePath.Split(
+            var segments = target.RelativePath.Split(
                 '/', StringSplitOptions.RemoveEmptyEntries);
 
             var items = new List<BreadcrumbItem>
             {
                 new(
-                    SelectedStorageLocation.DisplayName,
+                    target.Location.DisplayName,
                     href: "",
                     disabled: segments.Length == 0,
                     icon: AppIcons.Storage)
@@ -74,91 +79,60 @@ public partial class StorageFolderPickerDialog : ComponentBase
 
     private async Task LoadStorageLocationsAsync()
     {
-        try
+        State = new LoadingLocations();
+        using var response = await StorageApi.GetStorageLocationsAsync();
+        if (!response.IsSuccessfulWithContent)
         {
-            IsLoading = true;
-            Error = null;
-            var storageLocationResponse = await StorageApi.GetStorageLocationsAsync();
-            if (storageLocationResponse.IsSuccessfulWithContent)
-            {
-                StorageLocations = storageLocationResponse.Content.Locations.OrderBy(l => l.DisplayName,
-                        StringComparer.CurrentCulture)
-                    .ThenBy(l => l.IsAvailable)
-                    .ToList();
-        
-                SelectedStorageLocation = StorageLocations.FirstOrDefault(location => location.IsAvailable);
-                await OnStorageLocationChangedAsync();
-                
-                return;
-            }
+            State = new LocationsFailed();
+            return;
+        }
 
-            Error = storageLocationResponse.ReasonPhrase;
-        }
-        finally
+        var locations = response.Content.Locations
+            .OrderBy(location => location.DisplayName, StringComparer.CurrentCulture)
+            .ThenBy(location => location.IsAvailable)
+            .ToList();
+        var selectedLocation = locations.FirstOrDefault(location => location.IsAvailable);
+        if (selectedLocation is null)
         {
-            IsLoading = false;
+            State = new NoAvailableLocations(locations);
+            return;
         }
+
+        await LoadFolderAsync(locations, new FolderTarget(selectedLocation, ""));
     }
 
     private void Cancel() => MudDialog.Cancel();
 
     private void Confirm()
     {
-        if (SelectedStorageLocation is null)
-        {
-            // pop snackbar?
-            return;
-        }
-        
-        MudDialog.Close(DialogResult.Ok(new StorageFolderSelection(SelectedStorageLocation.Id, CurrentRelativePath)));
+        if (State is Browsing browsing)
+            MudDialog.Close(DialogResult.Ok(new StorageFolderSelection(
+                browsing.Target.Location.Id, browsing.Target.RelativePath)));
     }
 
-    private async Task OnStorageLocationChangedAsync()
+    private Task OnStorageLocationChangedAsync(StorageLocationResponse? location) =>
+        !IsLoading && location is { IsAvailable: true }
+            ? LoadFolderAsync(State.Locations, new FolderTarget(location, ""))
+            : Task.CompletedTask;
+
+    private Task NavigateToDirectory(string? relativePath) =>
+        !IsLoading && Target is { } target
+            ? LoadFolderAsync(State.Locations, target with { RelativePath = relativePath ?? "" })
+            : Task.CompletedTask;
+
+    private async Task LoadFolderAsync(IReadOnlyList<StorageLocationResponse> locations, FolderTarget target)
     {
-        CurrentRelativePath = "";
-        Directories = [];
-
-        if (SelectedStorageLocation is not null)
-        {
-            await NavigateToDirectory("");
-        }
-        
+        State = new LoadingFolder(locations, target);
+        using var response = await StorageApi.GetDirectoriesAsync(target.Location.Id, target.RelativePath);
+        State = response.IsSuccessfulWithContent
+            ? new Browsing(locations, target, response.Content.Directories)
+            : new FolderFailed(locations, target);
     }
 
-    private async Task NavigateToDirectory(string? relativePath)
+    private Task Retry() => State switch
     {
-        if (SelectedStorageLocation is null)
-            return;
-
-        try
-        {
-            IsLoading = true;
-            relativePath ??= "";
-            RequestedRelativePath = relativePath;
-            Error = null;
-            var response = await StorageApi.GetDirectoriesAsync(
-                SelectedStorageLocation.Id, relativePath);
-
-            if (response.IsSuccessfulWithContent)
-            {
-                CurrentRelativePath = relativePath;
-                Directories = response.Content.Directories;
-                
-                return;
-            }
-            
-            Error = response.ReasonPhrase;
-        }
-        finally
-        {
-            IsLoading = false;
-        }
-    }
-
-    private Task Retry()
-    {
-        return SelectedStorageLocation is null
-            ? LoadStorageLocationsAsync()
-            : NavigateToDirectory(RequestedRelativePath);
-    }
+        LocationsFailed => LoadStorageLocationsAsync(),
+        FolderFailed failed => LoadFolderAsync(failed.Locations, failed.Target),
+        LoadingLocations or NoAvailableLocations or LoadingFolder or Browsing => Task.CompletedTask
+    };
 }
