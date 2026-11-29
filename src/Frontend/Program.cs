@@ -1,10 +1,12 @@
 using Frontend.Components;
 using Libraries.Frontend;
 using MudBlazor.Services;
+using Storage.Frontend;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.RegisterLibrariesModule();
+builder.RegisterStorageModule();
 
 builder.AddServiceDefaults();
 
