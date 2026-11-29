@@ -15,7 +15,9 @@
     <DialogContent>
         <MudStack>
             <MudSelect T="StorageLocationResponse"
-                       Text="@StorageResources.FolderPicker_StorageLocationLabel"
+                       Variant="Variant.Outlined"
+                       Text="@(Target?.Location.DisplayName)"
+                       Label="@StorageResources.FolderPicker_StorageLocationLabel"
                        Value="@(Target?.Location)"
                        ValueChanged="@OnStorageLocationChangedAsync"
                        Disabled="@IsLoading"
