@@ -1,0 +1,37 @@
+<div class="mb-state-display">
+    <MudStack AlignItems="AlignItems.Center"
+              Justify="Justify.Center"
+              Spacing="2"
+              Style="height: 100%">
+
+        <div class="mb-state-display__icon"
+             style="@IconContainerStyle">
+
+            <MudIcon Icon="@Icon"
+                     Size="Size.Medium"
+                     Color="@Color" />
+        </div>
+
+        <MudText Typo="Typo.subtitle1"
+                 Align="Align.Center">
+            @Title
+        </MudText>
+
+        @if (!string.IsNullOrWhiteSpace(Description))
+        {
+            <MudText Typo="Typo.body2"
+                     Color="Color.Secondary"
+                     Align="Align.Center">
+                @Description
+            </MudText>
+        }
+
+        @if (ChildContent is not null)
+        {
+            <div class="mb-state-display__actions">
+                @ChildContent
+            </div>
+        }
+
+    </MudStack>
+</div>

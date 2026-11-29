@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+    
+    <ItemGroup>
+        <SupportedPlatform Include="browser"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+        <PackageReference Include="MudBlazor" />
+        <PackageReference Include="Refit.HttpClientFactory" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\Frontend.Shared\Frontend.Shared.csproj" />
+      <ProjectReference Include="..\..\..\ServiceDiscovery\ServiceDiscovery.csproj" />
+        <ProjectReference Include="..\..\Modules.Common\Modules.Common.csproj" />
+        <ProjectReference Include="..\Storage.Contracts\Storage.Contracts.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="wwwroot\" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <EmbeddedResource Update="Localization\StorageResources.resx">
+        <Generator>ResXFileCodeGenerator</Generator>
+        <LastGenOutput>StorageResources.Designer.cs</LastGenOutput>
+      </EmbeddedResource>
+    </ItemGroup>
+
+    <ItemGroup>
+      <Compile Update="Localization\StorageResources.Designer.cs">
+        <DesignTime>True</DesignTime>
+        <AutoGen>True</AutoGen>
+        <DependentUpon>StorageResources.resx</DependentUpon>
+      </Compile>
+    </ItemGroup>
+
+</Project>
