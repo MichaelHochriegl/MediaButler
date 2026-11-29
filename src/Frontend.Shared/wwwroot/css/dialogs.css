@@ -8,7 +8,12 @@
 }
 
 .mud-dialog.mb-dialog .mud-dialog-title {
+    position: relative;
     padding: 24px 26px 20px;
+}
+
+.mud-dialog.mb-dialog .mud-dialog-title:has(.mud-button-close) {
+    padding-inline-end: 64px;
 }
 
 .mud-dialog.mb-dialog .mud-dialog-content {
