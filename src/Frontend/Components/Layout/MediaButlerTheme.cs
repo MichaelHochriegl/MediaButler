@@ -161,22 +161,49 @@ public static class MediaButlerTheme
                 LetterSpacing = "-0.005em"
             },
 
-            H4 = new H4Typography
+            H1 = new H1Typography
             {
-                FontWeight = "700",
-                LetterSpacing = "-0.035em",
-                LineHeight = "1.15"
-            },
-
-            H5 = new H5Typography
-            {
+                FontSize = "1.375rem",
                 FontWeight = "700",
                 LetterSpacing = "-0.025em",
                 LineHeight = "1.2"
             },
 
+            H2 = new H2Typography
+            {
+                FontSize = "1.25rem",
+                FontWeight = "700",
+                LetterSpacing = "-0.02em",
+                LineHeight = "1.2"
+            },
+
+            H3 = new H3Typography
+            {
+                FontSize = "1.1875rem",
+                FontWeight = "700",
+                LetterSpacing = "-0.015em",
+                LineHeight = "1.25"
+            },
+
+            H4 = new H4Typography
+            {
+                FontSize = "1.125rem",
+                FontWeight = "700",
+                LetterSpacing = "-0.015em",
+                LineHeight = "1.25"
+            },
+
+            H5 = new H5Typography
+            {
+                FontSize = "1.0625rem",
+                FontWeight = "700",
+                LetterSpacing = "-0.015em",
+                LineHeight = "1.25"
+            },
+
             H6 = new H6Typography
             {
+                FontSize = "1rem",
                 FontWeight = "650",
                 LetterSpacing = "-0.015em",
                 LineHeight = "1.25"
