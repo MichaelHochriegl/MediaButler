@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using AwesomeAssertions;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
@@ -62,6 +61,7 @@ public sealed class StorageFolderPickerCancellationTests : BunitContext
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddMudServices();
+        Services.AddLocalization();
         Services.AddRefitGeneratedClient<IStorageApi>()
             .ConfigureHttpClient(client => client.BaseAddress = new Uri("http://storage.test"))
             .ConfigurePrimaryHttpMessageHandler(() => handler);

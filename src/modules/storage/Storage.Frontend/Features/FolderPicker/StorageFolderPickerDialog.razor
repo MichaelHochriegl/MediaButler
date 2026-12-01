@@ -1,14 +1,12 @@
 @using global::Frontend.Shared
 @using Storage.Contracts.Features
-@using Storage.Frontend.Localization
 <MudDialog Class="mb-dialog">
     <TitleContent>
         <MudStack Spacing="1">
-            <MudText Typo="Typo.h6">@StorageResources.FolderPicker_SelectFolder</MudText>
+            <MudText Typo="Typo.h6">@Loc[nameof(StorageFolderPickerResources.Title)]</MudText>
             <MudText Typo="Typo.body2"
                      Color="Color.Secondary">
-                Choose a directory within a configured
-                storage location.
+                @Loc[nameof(StorageFolderPickerResources.Description)]
             </MudText>
         </MudStack>
     </TitleContent>
@@ -17,7 +15,7 @@
             <MudSelect T="StorageLocationResponse"
                        Variant="Variant.Outlined"
                        Text="@(Target?.Location.DisplayName)"
-                       Label="@StorageResources.FolderPicker_StorageLocationLabel"
+                       Label="@Loc[nameof(StorageFolderPickerResources.StorageLocationLabel)].Value"
                        Value="@(Target?.Location)"
                        ValueChanged="@OnStorageLocationChangedAsync"
                        Disabled="@IsLoading"
@@ -63,35 +61,37 @@
                     {
                         var locationsFailed = State is StorageFolderState.LocationsFailed;
                         <MbStateDisplay Icon="@AppIcons.Error"
-                                        Title="@(locationsFailed ? "Couldn't load storage locations" : "Couldn't open this folder")"
-                                        Description="@(locationsFailed
-                                                         ? "Try loading the storage locations again."
-                                                         : "The directory may have been moved, or MediaButler doesn't have permission to read it.")"
+                                        Title="@(Loc[locationsFailed
+                                                   ? nameof(StorageFolderPickerResources.LoadLocationsFailedTitle)
+                                                   : nameof(StorageFolderPickerResources.OpenFolderFailedTitle)].Value)"
+                                        Description="@(Loc[locationsFailed
+                                                         ? nameof(StorageFolderPickerResources.LoadLocationsFailedDescription)
+                                                         : nameof(StorageFolderPickerResources.OpenFolderFailedDescription)].Value)"
                                         Color="Color.Error">
                             <MudButton Variant="Variant.Outlined"
                                        StartIcon="@AppIcons.Refresh"
                                        OnClick="@Retry">
-                                Retry
+                                @Loc[nameof(StorageFolderPickerResources.Retry)]
                             </MudButton>
                         </MbStateDisplay>
                     }
                     else if (State is StorageFolderState.NoAvailableLocations)
                     {
                         <MbStateDisplay Icon="@AppIcons.Storage"
-                                        Title="No storage locations available"
+                                        Title="@Loc[nameof(StorageFolderPickerResources.NoAvailableLocations)].Value"
                                         Color="Color.Secondary">
                             <MudButton Variant="Variant.Outlined"
                                        StartIcon="@AppIcons.Refresh"
                                        OnClick="@Retry">
-                                Retry
+                                @Loc[nameof(StorageFolderPickerResources.Retry)]
                             </MudButton>
                         </MbStateDisplay>
                         }
                     else if (State is StorageFolderState.Browsing { Directories.Count: 0 })
                     {
                         <MbStateDisplay Icon="@AppIcons.Folder"
-                                        Title="No subfolders here"
-                                        Description="You can still select this directory."
+                                        Title="@Loc[nameof(StorageFolderPickerResources.EmptyFolderTitle)].Value"
+                                        Description="@Loc[nameof(StorageFolderPickerResources.EmptyFolderDescription)].Value"
                                         Color="Color.Secondary"/>
                     }
                     else if (State is StorageFolderState.Browsing browsing)
@@ -125,7 +125,7 @@
     <DialogActions>
         <div class="mb-folder-picker__current">
             <MudText Class="mb-folder-picker__current-label">
-                CURRENT FOLDER
+                @Loc[nameof(StorageFolderPickerResources.CurrentFolder)]
             </MudText>
 
             <MudText Typo="Typo.body2"
@@ -139,7 +139,7 @@
             <MudButton Variant="Variant.Text"
                        Color="Color.Inherit"
                        OnClick="@Cancel">
-                Cancel
+                @Loc[nameof(StorageFolderPickerResources.Cancel)]
             </MudButton>
 
             <MudButton Variant="Variant.Filled"
@@ -147,7 +147,7 @@
                        OnClick="@Confirm"
                        Disabled="@(State is not StorageFolderState.Browsing)"
                        id="btn-confirm">
-                Select this folder
+                @Loc[nameof(StorageFolderPickerResources.Confirm)]
             </MudButton>
         </div>
     </DialogActions>

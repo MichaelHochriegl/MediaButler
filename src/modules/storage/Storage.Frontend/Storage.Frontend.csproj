@@ -22,17 +22,17 @@
     </ItemGroup>
 
     <ItemGroup>
-      <EmbeddedResource Update="Localization\StorageResources.resx">
+      <EmbeddedResource Update="Features\FolderPicker\StorageFolderPickerResources.resx">
         <Generator>ResXFileCodeGenerator</Generator>
-        <LastGenOutput>StorageResources.Designer.cs</LastGenOutput>
+        <LastGenOutput>StorageFolderPickerResources.Designer.cs</LastGenOutput>
       </EmbeddedResource>
     </ItemGroup>
 
     <ItemGroup>
-      <Compile Update="Localization\StorageResources.Designer.cs">
+      <Compile Update="Features\FolderPicker\StorageFolderPickerResources.Designer.cs">
         <DesignTime>True</DesignTime>
         <AutoGen>True</AutoGen>
-        <DependentUpon>StorageResources.resx</DependentUpon>
+        <DependentUpon>StorageFolderPickerResources.resx</DependentUpon>
       </Compile>
     </ItemGroup>
 

@@ -13,6 +13,7 @@ public abstract class StorageComponentTestContext : ComponentTestContext
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddMudServices();
+        Services.AddLocalization();
         Services.AddRefitGeneratedClient<IStorageApi>()
             .ConfigureHttpClient(client => client.BaseAddress = BackendAddress);
 

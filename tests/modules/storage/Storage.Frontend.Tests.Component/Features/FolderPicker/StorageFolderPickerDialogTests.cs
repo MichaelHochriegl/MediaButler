@@ -1,3 +1,4 @@
+using System.Globalization;
 using AngleSharp.Dom;
 using AwesomeAssertions;
 using Bunit;
@@ -18,6 +19,31 @@ public sealed class StorageFolderPickerDialogTests : StorageComponentTestContext
         Api.StubDirectories("test", "Parent", [new("Child", "Parent/Child")]);
         Api.StubDirectories("test", "Parent/Child", []);
         _provider = Render<MudDialogProvider>();
+    }
+
+    [Fact]
+    public async Task Dialog_GermanCulture_RendersGermanLabels()
+    {
+        await _provider.InvokeAsync(async () =>
+        {
+            var previousCulture = CultureInfo.CurrentUICulture;
+            try
+            {
+                CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de-DE");
+                var dialogs = Services.GetRequiredService<IDialogService>();
+                await dialogs.ShowAsync<StorageFolderPickerDialog>(string.Empty);
+                await _provider.WaitForAssertionAsync(() =>
+                {
+                    _provider.Markup.Should().Contain("Diesen Ordner auswählen");
+                    _provider.Markup.Should().Contain("Speicherort");
+                    FindFolder(_provider, "Parent").Should().NotBeNull();
+                });
+            }
+            finally
+            {
+                CultureInfo.CurrentUICulture = previousCulture;
+            }
+        });
     }
 
     [Theory]
