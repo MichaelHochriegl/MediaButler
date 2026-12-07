@@ -41,7 +41,7 @@ public static class AdvisoryLocks
             
             foreach (var key in keys)
             {
-                await db.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({key})", cancellationToken);
+                await db.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({key})", cancellationToken);
             }
         }
     }
