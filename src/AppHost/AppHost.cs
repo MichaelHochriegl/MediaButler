@@ -12,13 +12,13 @@ var databaseServer = builder.AddPostgres(Descriptors.DatabaseServer)
 
 var database = databaseServer.AddDatabase(Descriptors.Database);
 
-var backend = builder.AddProject<Backend>(Descriptors.Backend)
+var backend = builder.AddDotnetProject(Descriptors.Backend, new Backend().ProjectPath)
     .WithReference(database)
     .WaitFor(database)
     .WithEnvironment("Storage__Locations__media__DisplayName", "Media")
     .WithEnvironment("Storage__Locations__media__RootPath", mediaRootPath);
 
-builder.AddProject<Frontend>(Descriptors.Frontend)
+builder.AddDotnetProject(Descriptors.Frontend, new Frontend().ProjectPath)
     .WithReference(backend)
     .WaitFor(backend);
 

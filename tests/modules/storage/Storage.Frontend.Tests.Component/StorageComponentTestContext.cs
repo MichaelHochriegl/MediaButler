@@ -2,8 +2,6 @@ using Bunit;
 using Frontend.Tests.Component.Shared;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor.Services;
-using Refit;
-using Storage.Frontend.Api;
 
 namespace Storage.Frontend.Tests.Component;
 
@@ -13,7 +11,7 @@ public abstract class StorageComponentTestContext : ComponentTestContext
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddMudServices();
-        Services.AddRefitGeneratedClient<IStorageApi>()
+        Services.AddStorageApiClient()
             .ConfigureHttpClient(client => client.BaseAddress = BackendAddress);
 
         Api = new StorageApiStub(Backend);

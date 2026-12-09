@@ -29,10 +29,15 @@ public static class ModuleRegistration
             ModuleDescriptors.FrontendAssemblies
                 .Add(typeof(ModuleRegistration).Assembly);
 
-            builder.Services.AddRefitGeneratedClient<IStorageApi>()
+            builder.Services.AddStorageApiClient()
                 .ConfigureHttpClient(client => { client.BaseAddress = new Uri($"https+http://{Descriptors.Backend}"); });
 
             return builder;
         }
+    }
+
+    public static IHttpClientBuilder AddStorageApiClient(this IServiceCollection services)
+    {
+        return services.AddRefitGeneratedClient<IStorageApi>(StorageApiJsonContext.Default);
     }
 }
