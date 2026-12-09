@@ -1,13 +1,10 @@
 using System.Net;
-using System.Net.Http.Json;
 using AwesomeAssertions;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using MudBlazor.Services;
-using Refit;
 using Storage.Contracts.Features;
-using Storage.Frontend.Api;
 using Storage.Frontend.Features.FolderPicker;
 using TestContext = Xunit.TestContext;
 
@@ -62,7 +59,7 @@ public sealed class StorageFolderPickerCancellationTests : BunitContext
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddMudServices();
-        Services.AddRefitGeneratedClient<IStorageApi>()
+        Services.AddStorageApiClient()
             .ConfigureHttpClient(client => client.BaseAddress = new Uri("http://storage.test"))
             .ConfigurePrimaryHttpMessageHandler(() => handler);
 
